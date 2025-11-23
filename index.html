@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mini Project — Online Voting System (Polls)</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <style>
+    @keyframes fadeInUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    :root{
+      --bg:#071026; --card:#081427; --accent:#60a5fa; --accent-2:#7dd3fc; --muted:#94a3b8; --glass:rgba(255,255,255,0.03); --success:#34d399;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;margin:0;color:#e6eef8;background:radial-gradient(1200px 600px at 10% 10%, rgba(96,165,250,0.06), transparent), linear-gradient(180deg,var(--bg),#021225);padding:28px}
+    .container{max-width:1100px;margin:0 auto}
+    h1{font-size:22px;margin:0 0 6px}
+    .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700;color:#022}
+
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:16px;border-radius:14px;box-shadow:0 12px 40px rgba(2,6,23,0.7);border:1px solid rgba(255,255,255,0.03)}
+
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:20px}
+
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type=text], input[type=number], textarea{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;outline:none}
+    button{background:var(--accent);border:none;padding:10px 12px;border-radius:12px;cursor:pointer;color:#022; font-weight:700}
+    .muted{color:var(--muted);font-size:13px}
+
+    .option-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+    .option-row input[type=text]{flex:1}
+    .small{font-size:13px;padding:8px 10px;border-radius:10px}
+
+    .poll-list{display:flex;flex-direction:column;gap:12px}
+    .poll-item{padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(255,255,255,0.02);animation:fadeInUp .26s ease both}
+    .poll-item .meta{flex:1}
+
+    .actions{display:flex;gap:8px}
+
+    .bar{height:18px;border-radius:9px;background:rgba(255,255,255,0.03);overflow:hidden;border:1px solid rgba(255,255,255,0.02)}
+    .bar-fill{height:100%;border-radius:9px;text-align:right;padding-right:8px;box-sizing:border-box;color:#022;font-weight:700;transition:width 700ms cubic-bezier(.2,.9,.2,1)}
+
+    /* hover + focus */
+    button:hover{opacity:0.95; transform:translateY(-2px); transition:all .18s ease}
+    .poll-item:hover{background:rgba(255,255,255,0.04); transform:translateY(-3px);}
+    .option-row input[type=text]:hover{border-color:var(--accent)}
+
+    /* header user */
+    .userBox{display:flex;gap:10px;align-items:center}
+    .userTag{background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:999px;font-weight:600}
+    .ghost{background:transparent;border:1px dashed rgba(255,255,255,0.04);padding:8px;border-radius:10px}
+
+    /* modal login */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(rgba(2,6,23,0.6),rgba(2,6,23,0.6));backdrop-filter:blur(4px);z-index:60}
+    .modal-card{width:420px;padding:18px;border-radius:14px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03)}
+    .hidden{display:none}
+
+    /* nice microtip */
+    .mutedSmall{font-size:12px;color:var(--muted)}
+
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+
+    @media (max-width:920px){.grid{grid-template-columns:1fr}.modal-card{width:92%}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">OV</div>
+        <div>
+          <h1>Online Voting System</h1>
+          <div class="sub">Create polls, invite voters and visualize results — demo version</div>
+        </div>
+      </div>
+
+      <div class="userBox">
+        <div id="currentUserWrap" class="userTag ghost">Not signed in</div>
+        <button id="openLoginBtn" class="small">Sign in</button>
+      </div>
+    </header>
+
+    <div class="grid" role="main">
+      <!-- Left: Create poll + existing polls -->
+      <div class="card">
+        <h2 style="margin:0 0 10px">Create a Poll</h2>
+        <form id="createPollForm" aria-label="Create poll form">
+          <label for="title">Poll Title</label>
+          <input id="title" required type="text" placeholder="e.g. Which framework do you prefer?" />
+
+          <div id="optionsWrap" style="margin-top:12px">
+            <label>Options</label>
+            <div id="optionsList">
+              <!-- option rows injected here -->
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button id="addOptionBtn" type="button" class="small">+ Add option</button>
+              <button id="createPollBtn" class="small" type="submit">Create Poll</button>
+            </div>
+            <div style="margin-top:8px" class="muted">You can create single-choice polls by default. (Multiple-choice option available below)</div>
+
+            <div style="margin-top:10px">
+              <label><input id="allowMultiple" type="checkbox" /> Allow multiple selections</label>
+            </div>
+          </div>
+        </form>
+
+        <hr style="margin:14px 0;border:none;height:1px;background:rgba(255,255,255,0.03)" />
+
+        <h3 style="margin:0 0 10px">Existing Polls</h3>
+        <div id="polls" class="poll-list" aria-live="polite"></div>
+
+        <footer>Tip: This demo prevents repeat votes by storing a flag in localStorage per poll. It's not secure — for a production app use server-side checks and authentication.</footer>
+      </div>
+
+      <!-- Right: Preview / details -->
+      <div class="card">
+        <h2 style="margin:0 0 10px">Poll Preview / Details</h2>
+        <div id="previewArea" class="muted">Select a poll to see details and vote.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login modal (shown when signing in or required) -->
+  <div id="loginModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 style="margin-top:0">Sign in to Vote</h3>
+      <p class="mutedSmall">This demo uses a simple username to simulate authentication. In a real app, add password/OAuth and server checks.</p>
+      <div style="margin-top:12px">
+        <label for="username">Username</label>
+        <input id="username" type="text" placeholder="Enter a display name" />
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button id="loginCancel" class="small">Cancel</button>
+        <button id="loginSubmit" class="small">Sign in</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ======= Utilities =======
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+    const STORAGE_KEY = 'mini_poll_v1';
+
+    // ======= Storage =======
+    function loadPolls(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch(e){ return []; } }
+    function savePolls(polls){ localStorage.setItem(STORAGE_KEY, JSON.stringify(polls)); }
+
+    // ======= Auth (simple demo) =======
+    function getCurrentUser(){ return JSON.parse(localStorage.getItem('ov_user') || 'null'); }
+    function setCurrentUser(u){ localStorage.setItem('ov_user', JSON.stringify(u)); }
+    function clearCurrentUser(){ localStorage.removeItem('ov_user'); }
+
+    // ======= UI refs =======
+    const optionsList = document.getElementById('optionsList');
+    const addOptionBtn = document.getElementById('addOptionBtn');
+    const createPollForm = document.getElementById('createPollForm');
+    const pollsEl = document.getElementById('polls');
+    const preview = document.getElementById('previewArea');
+    const allowMultiple = document.getElementById('allowMultiple');
+    const openLoginBtn = document.getElementById('openLoginBtn');
+    const currentUserWrap = document.getElementById('currentUserWrap');
+    const loginModal = document.getElementById('loginModal');
+    const loginSubmit = document.getElementById('loginSubmit');
+    const loginCancel = document.getElementById('loginCancel');
+    const usernameInput = document.getElementById('username');
+
+    // ======= Option helpers =======
+    function makeOptionRow(value=''){
+      const row = document.createElement('div'); row.className='option-row';
+      const input = document.createElement('input'); input.type='text'; input.placeholder='Option text'; input.required=true; input.value=value;
+      const remove = document.createElement('button'); remove.type='button'; remove.className='small'; remove.textContent='Remove';
+      remove.addEventListener('click', ()=>{ row.remove(); updateOptionButtons(); });
+      row.appendChild(input); row.appendChild(remove);
+      return row;
+    }
+
+    function updateOptionButtons(){ const rows = optionsList.querySelectorAll('.option-row'); if(rows.length < 2) addOptionBtn.disabled = false; }
+
+    // seed with 2 empty options on load
+    optionsList.appendChild(makeOptionRow('Option 1'));
+    optionsList.appendChild(makeOptionRow('Option 2'));
+    addOptionBtn.addEventListener('click', ()=>{ optionsList.appendChild(makeOptionRow('')); updateOptionButtons(); });
+
+    // ======= Auth UI =======
+    function refreshUserUI(){ const u = getCurrentUser(); if(u){ currentUserWrap.textContent = 'Signed in: ' + u.name; currentUserWrap.classList.remove('ghost'); openLoginBtn.textContent = 'Sign out'; } else { currentUserWrap.textContent = 'Not signed in'; currentUserWrap.classList.add('ghost'); openLoginBtn.textContent = 'Sign in'; } }
+
+    openLoginBtn.addEventListener('click', ()=>{
+      const u = getCurrentUser(); if(u){ if(confirm('Sign out?')){ clearCurrentUser(); refreshUserUI(); } } else { showLoginModal(); }
+    });
+
+    function showLoginModal(){ loginModal.classList.remove('hidden'); usernameInput.value = ''; usernameInput.focus(); }
+    function hideLoginModal(){ loginModal.classList.add('hidden'); }
+
+    loginCancel.addEventListener('click', ()=> hideLoginModal());
+    loginSubmit.addEventListener('click', ()=>{
+      const name = usernameInput.value.trim(); if(!name){ alert('Enter a username'); usernameInput.focus(); return; }
+      setCurrentUser({id: uid(), name}); hideLoginModal(); refreshUserUI(); alert('Signed in as ' + name);
+    });
+
+    // close modal on overlay click
+    loginModal.addEventListener('click', (e)=>{ if(e.target === loginModal) hideLoginModal(); });
+
+    // ======= Create poll handler =======
+    createPollForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const title = document.getElementById('title').value.trim();
+      const optionInputs = Array.from(optionsList.querySelectorAll('input[type=text]'));
+      const opts = optionInputs.map(i=>i.value.trim()).filter(Boolean);
+      if(!title || opts.length < 2){ alert('Enter a title and at least two options.'); return; }
+
+      const poll = { id: uid(), title, allowMultiple: allowMultiple.checked, options: opts.map(o=>({id: uid(), text:o, votes:0})), createdAt: Date.now() };
+      const polls = loadPolls(); polls.unshift(poll); savePolls(polls);
+      createPollForm.reset(); optionsList.innerHTML=''; optionsList.appendChild(makeOptionRow('Option 1')); optionsList.appendChild(makeOptionRow('Option 2'));
+      allowMultiple.checked = false; renderPollList(); alert('Poll created!');
+    });
+
+    // ======= Render polls list =======
+    function renderPollList(){ const polls = loadPolls(); pollsEl.innerHTML = ''; if(polls.length===0){ pollsEl.innerHTML = '<div class="muted">No polls yet — create one on the left.</div>'; return; }
+      polls.forEach(poll=>{
+        const item = document.createElement('div'); item.className='poll-item';
+        const meta = document.createElement('div'); meta.className='meta';
+        const title = document.createElement('div'); title.style.fontWeight=700; title.textContent = poll.title;
+        const info = document.createElement('div'); info.className='muted'; info.textContent = poll.options.length + ' options — ' + (poll.allowMultiple? 'multiple' : 'single') + ' choice';
+        meta.appendChild(title); meta.appendChild(info);
+
+        const actions = document.createElement('div'); actions.className='actions';
+        const viewBtn = document.createElement('button'); viewBtn.className='small'; viewBtn.textContent='View'; viewBtn.addEventListener('click', ()=> showPoll(poll.id));
+        const delBtn = document.createElement('button'); delBtn.className='small'; delBtn.textContent='Delete'; delBtn.addEventListener('click', ()=>{ if(confirm('Delete this poll?')) deletePoll(poll.id); });
+        actions.appendChild(viewBtn); actions.appendChild(delBtn);
+
+        item.appendChild(meta); item.appendChild(actions); pollsEl.appendChild(item);
+      }); }
+
+    function deletePoll(id){ const polls = loadPolls().filter(p=>p.id!==id); savePolls(polls); renderPollList(); preview.innerHTML = '<div class="muted">Select a poll to see details and vote.</div>'; }
+
+    // ======= Show poll detail & voting =======
+    function showPoll(id){ const polls = loadPolls(); const poll = polls.find(p=>p.id===id); if(!poll) return; preview.innerHTML = '';
+      const title = document.createElement('h3'); title.textContent = poll.title; preview.appendChild(title);
+      const meta = document.createElement('div'); meta.className='muted'; meta.textContent = (poll.allowMultiple? 'You may select multiple options.' : 'Select one option.'); preview.appendChild(meta);
+
+      const form = document.createElement('form'); form.style.marginTop='12px';
+      const votedKey = 'voted_poll_' + poll.id;
+      const alreadyVoted = !!localStorage.getItem(votedKey);
+
+      poll.options.forEach(opt=>{
+        const wrap = document.createElement('div'); wrap.style.marginBottom='8px';
+        const input = document.createElement('input'); input.type = poll.allowMultiple ? 'checkbox' : 'radio'; input.name = 'choice'; input.value = opt.id; input.id = 'opt_' + opt.id; if(alreadyVoted) input.disabled = true;
+        const label = document.createElement('label'); label.setAttribute('for', input.id); label.style.marginLeft='8px'; label.textContent = opt.text + ' (' + opt.votes + ')';
+        wrap.appendChild(input); wrap.appendChild(label); form.appendChild(wrap);
+      });
+
+      const actions = document.createElement('div'); actions.style.marginTop='10px';
+      const voteBtn = document.createElement('button'); voteBtn.type='button'; voteBtn.textContent = alreadyVoted? 'You already voted' : 'Vote'; voteBtn.disabled = alreadyVoted; voteBtn.className='small';
+      const viewResults = document.createElement('button'); viewResults.type='button'; viewResults.textContent='View results'; viewResults.className='small'; viewResults.style.marginLeft='8px';
+      actions.appendChild(voteBtn); actions.appendChild(viewResults);
+
+      voteBtn.addEventListener('click', ()=>{
+        const currentUser = getCurrentUser(); if(!currentUser){ showLoginModal(); return; }
+        const checked = Array.from(form.querySelectorAll('input:checked')).map(i=>i.value);
+        if(checked.length===0){ alert('Select an option to vote.'); return; }
+        // ensure one vote per user for this poll (demo) - we store a record map
+        const userVotesKey = 'ov_votes_' + poll.id; const prev = JSON.parse(localStorage.getItem(userVotesKey) || '{}');
+        if(prev[currentUser.id]){ alert('You already voted in this poll.'); showPoll(id); return; }
+
+        const polls2 = loadPolls(); const p2 = polls2.find(x=>x.id===id);
+        checked.forEach(cid=>{ const o = p2.options.find(x=>x.id===cid); if(o) o.votes = (o.votes||0) + 1; });
+        savePolls(polls2);
+        prev[currentUser.id] = checked; localStorage.setItem(userVotesKey, JSON.stringify(prev));
+        showPoll(id); // refresh and animate
+      });
+
+      viewResults.addEventListener('click', ()=>{ renderResults(poll.id); });
+
+      preview.appendChild(form); preview.appendChild(actions);
+
+      // show results small
+      renderResults(poll.id, preview);
+    }
+
+    // ======= Render results with animation =======
+    function renderResults(pollId, container=document.getElementById('previewArea')){
+      const polls = loadPolls(); const poll = polls.find(p=>p.id===pollId); if(!poll) return;
+      let resultsWrap = container.querySelector('.results-wrap'); if(resultsWrap) resultsWrap.remove();
+      resultsWrap = document.createElement('div'); resultsWrap.className='results-wrap'; resultsWrap.style.marginTop='14px';
+      const total = poll.options.reduce((s,o)=>s+ (o.votes||0), 0);
+      const heading = document.createElement('div'); heading.style.marginBottom='8px'; heading.textContent = 'Results (total votes: ' + total + ')'; resultsWrap.appendChild(heading);
+
+      poll.options.forEach(opt=>{
+        const row = document.createElement('div'); row.style.marginBottom='12px';
+        const labelRow = document.createElement('div'); labelRow.style.display='flex'; labelRow.style.justifyContent='space-between';
+        const label = document.createElement('div'); label.textContent = opt.text; label.className='muted';
+        const count = document.createElement('div'); count.textContent = (opt.votes||0) + ' votes'; count.className='muted';
+        labelRow.appendChild(label); labelRow.appendChild(count);
+
+        const bar = document.createElement('div'); bar.className='bar'; const fill = document.createElement('div'); fill.className='bar-fill';
+        const pct = total === 0 ? 0 : Math.round((opt.votes / total) * 100);
+        // set width after a tiny timeout so CSS transition animates
+        fill.style.width = '0%';
+        fill.style.background = `linear-gradient(90deg, rgba(96,165,250,0.95), rgba(125,211,252,0.9))`;
+        fill.textContent = pct + '%'; bar.appendChild(fill);
+
+        row.appendChild(labelRow); row.appendChild(bar); resultsWrap.appendChild(row);
+
+        // schedule animation frame for smooth fill
+        requestAnimationFrame(()=>{ setTimeout(()=>{ fill.style.width = pct + '%'; }, 80); });
+      });
+
+      container.appendChild(resultsWrap);
+    }
+
+    // initialize
+    refreshUserUI(); renderPollList();
+
+    // helpful: auto-open login if user tries vote while not signed in
+    // (handled in voteBtn click)
+  </script>
+</body>
+</html>
